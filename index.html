@@ -123,6 +123,7 @@ input,select{width:100%;background:var(--fundo);border:2px solid transparent;bor
 #mic[aria-pressed="true"]{background:#d92d4b;color:#fff;animation:pulsa 1s ease-in-out infinite alternate}
 @keyframes pulsa{to{transform:scale(1.12)}}
 .ouvindo{font-size:14px;font-weight:700}
+.sovoz>:not(.cab,#cVoz,#ouvindo){display:none!important}
 .oculto .din{filter:blur(9px);user-select:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -370,6 +371,7 @@ function abre(id, tipoNovo){
   if (e && e.repete==="parcelas") $("#cParc").firstChild.textContent = "Total de parcelas";
   else $("#cParc").firstChild.textContent = "Quantas parcelas faltam, contando este mês";
   $("#ouvindo").hidden = true; tipoBase = tipo;
+  $("#form").classList.remove("sovoz");
   $("#janela").showModal();
 }
 function leValor(t){
@@ -533,19 +535,29 @@ let ouvinte = null;
 const recado = t => { $("#ouvindo").textContent = t; $("#ouvindo").hidden = !t; };
 $("#mic").onclick = () => {
   if (ouvinte) return ouvinte.stop();
-  const semVoz = () => { $("#fFrase").focus(); recado("Use o microfone do teclado do celular nesse campo."); };
+  const semVoz = () => { mostraTudo(); $("#fFrase").focus(); recado("Use o microfone do teclado do celular nesse campo."); };
   if (!Fala) return semVoz();
   const r = new Fala(); ouvinte = r; r.lang = "pt-BR"; r.interimResults = true;
   let falhou = false;
   r.onresult = e => { $("#fFrase").value = [...e.results].map(x => x[0].transcript).join(" "); preenche(); };
   r.onerror = e => { falhou = true; e.error === "no-speech" ? recado("Não ouvi nada. Toque no microfone e fale de novo.") : e.error === "aborted" ? recado("") : semVoz(); };
-  r.onend = () => { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); if (!falhou) recado($("#fValor").value ? (dividiu ? "Dividi o total em "+dividiu+" parcelas. Confira e toque em Salvar." : "Confira e toque em Salvar.") : "Não peguei o valor. Fale de novo ou digite."); };
-  $("#mic").setAttribute("aria-pressed","true"); recado("Ouvindo");
+  r.onend = () => { ouvinte = null; mostraTudo(); $("#mic").setAttribute("aria-pressed","false"); if (!falhou) recado($("#fValor").value ? (dividiu ? "Dividi o total em "+dividiu+" parcelas. Confira e toque em Salvar." : "Confira e toque em Salvar.") : "Não peguei o valor. Fale de novo ou digite."); };
+  $("#mic").setAttribute("aria-pressed","true"); recado($("#form").classList.contains("sovoz") ? "Ouvindo. Diga por exemplo conta de luz 200 todo dia 10" : "Ouvindo");
   try { r.start(); } catch { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); semVoz(); }
 };
 $("#janela").addEventListener("close", () => { if (ouvinte) ouvinte.abort(); });
 
-$("#falar").onclick = () => { if (!pronto) return; abre(null); $("#mic").click(); };
+$("#falar").onclick = () => {
+  if (!pronto) return;
+  abre(null);
+  $("#form").classList.add("sovoz"); $("#fTitulo").textContent = "Pode falar";
+  $("#mic").click();
+};
+function mostraTudo(){
+  if (!$("#form").classList.contains("sovoz")) return;
+  $("#form").classList.remove("sovoz"); $("#fTitulo").textContent = "Novo lançamento";
+}
+$("#fFrase").addEventListener("input", mostraTudo);
 
 /* cópia de segurança */
 let copiaLida = null;
