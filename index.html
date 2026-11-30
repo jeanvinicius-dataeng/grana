@@ -36,8 +36,8 @@ button{cursor:pointer;background:none;border:0}
 .dentro{max-width:620px;margin:0 auto}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mes{display:flex;align-items:center;gap:4px}
-.mes h1{font:800 21px var(--display);min-width:9.2em;text-align:center}
-.redondo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14)}
+.mes h1{font:800 21px var(--display);min-width:8.4em;text-align:center}
+.redondo{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14)}
 .redondo svg{width:20px;height:20px}
 .sobra{margin-top:22px}
 .sobra p{opacity:.85;font-weight:500}
@@ -87,12 +87,17 @@ h2{font:800 22px var(--display);margin:8px 4px 10px}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .barra i{background:#9a91ff}}
 :root[data-theme="dark"] .barra i{background:#9a91ff}
 
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--folha);border-top:1px solid var(--linha);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
-nav .dentro{display:grid;grid-template-columns:1fr 1fr 76px 1fr 1fr;align-items:center}
-nav button.aba{font-size:14px;font-weight:500;color:var(--suave);min-height:44px;border-radius:12px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--folha);border-top:1px solid var(--linha);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav .dentro{display:grid;grid-template-columns:1fr 1fr 114px 1fr 1fr;align-items:center}
+nav button.aba{min-width:0;font-size:12.5px;font-weight:500;color:var(--suave);min-height:44px;border-radius:12px}
 nav button.aba[aria-current="page"]{color:var(--tinta);font-weight:700;background:var(--fundo)}
 .mais{width:62px;height:62px;margin:-30px auto 0;border-radius:50%;background:var(--marca);color:#171a3d;display:grid;place-items:center;border:5px solid var(--fundo)}
 .mais svg{width:28px;height:28px}
+.centro{display:flex;justify-content:center;gap:4px}
+.mais{margin:-30px 0 0;flex:none;width:58px;height:58px;border-width:4px}
+.centro{gap:2px}
+#falar{width:52px;height:52px;margin-top:-27px;flex:none;border-radius:50%;background:var(--capa);color:#fff;display:grid;place-items:center;border:4px solid var(--fundo)}
+#falar svg{width:24px;height:24px}
 
 dialog{border:0;padding:0;background:var(--folha);color:var(--tinta);width:100%;max-width:520px;margin:auto auto 0;border-radius:28px 28px 0 0;max-height:94dvh}
 dialog::backdrop{background:rgba(10,10,35,.6)}
@@ -152,7 +157,8 @@ input,select{width:100%;background:var(--fundo);border:2px solid transparent;bor
 <nav aria-label="Seções"><div class="dentro">
   <button class="aba" data-aba="resumo">Resumo</button>
   <button class="aba" data-aba="conta">Contas</button>
-  <button class="mais" id="novo" aria-label="Adicionar lançamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button>
+  <div class="centro"><button id="falar" aria-label="Falar um lançamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5"/></svg></button>
+  <button class="mais" id="novo" aria-label="Adicionar lançamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M12 4v16M4 12h16"/></svg></button></div>
   <button class="aba" data-aba="gasto">Gastos</button>
   <button class="aba" data-aba="entrada">Entradas</button>
 </div></nav>
@@ -166,8 +172,8 @@ input,select{width:100%;background:var(--fundo);border:2px solid transparent;bor
     <button type="button" data-tipo="entrada">Entrada</button>
   </div>
   <div id="cVoz" class="voz">
-    <label>Fale ou escreva o gasto<input id="fFrase" autocomplete="off" enterkeyhint="done" placeholder="45 no mercado"></label>
-    <button type="button" id="mic" aria-label="Falar o gasto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5"/></svg></button>
+    <label><span id="lFrase">Fale ou escreva</span><input id="fFrase" autocomplete="off" enterkeyhint="done" placeholder="45 no mercado"></label>
+    <button type="button" id="mic" aria-label="Falar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5"/></svg></button>
   </div>
   <p id="ouvindo" class="ouvindo" role="status" hidden></p>
   <label>Valor em reais<input id="fValor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
@@ -335,7 +341,8 @@ CATS.forEach(c => $("#fCat").append(h("option",{value:c},c)));
 function ajusta(){
   document.querySelectorAll("#tipos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tipo===tipo)));
   const g = tipo==="gasto";
-  $("#cVoz").hidden = !g || !!editando; if (!g) $("#ouvindo").hidden = true;
+  $("#cVoz").hidden = !!editando;
+  $("#fFrase").placeholder = g ? "45 no mercado" : tipo==="conta" ? "Luz 150 vence dia 10" : "Recebi 200 de um bico";
   $("#cCat").hidden = !g; $("#cRep").hidden = g;
   $("#cParc").hidden = g || $("#fRep").value !== "parcelas";
   $("#lNome").textContent = g ? "O que foi (pode deixar vazio)" : "Nome";
@@ -362,7 +369,7 @@ function abre(id, tipoNovo){
   ajusta();
   if (e && e.repete==="parcelas") $("#cParc").firstChild.textContent = "Total de parcelas";
   else $("#cParc").firstChild.textContent = "Quantas parcelas faltam, contando este mês";
-  $("#ouvindo").hidden = true;
+  $("#ouvindo").hidden = true; tipoBase = tipo;
   $("#janela").showModal();
 }
 function leValor(t){
@@ -411,7 +418,7 @@ $("#apagar").addEventListener("click", () => {
   grava(id, temPassado(e) ? {...item, fim:chave(num(mes)-1)} : null);
   $("#janela").close();
 });
-$("#tipos").addEventListener("click", e => { if (e.target.dataset.tipo) { tipo = e.target.dataset.tipo; ajusta(); } });
+$("#tipos").addEventListener("click", e => { if (e.target.dataset.tipo) { tipo = tipoBase = e.target.dataset.tipo; ajusta(); } });
 $("#fRep").addEventListener("change", ajusta);
 $("#fechar").onclick = () => $("#janela").close();
 $("#novo").onclick = () => abre(null);
@@ -472,13 +479,51 @@ function entende(frase){
   return {valor, categoria: cat ? cat[0] : "Outros", nome: nome ? nome[0].toUpperCase()+nome.slice(1) : "", dia, atras};
 }
 const diaInicial = () => mes===mesHoje ? diaHoje : 1;
+let tipoBase = "gasto";
+function interpreta(frase){
+  const nomes = Object.keys(NUMEROS).join("|");
+  frase = frase.replace(new RegExp("\\b("+nomes+")(?= (?:vezes|parcelas))","gi"), x => NUMEROS[simples(x)]);
+  const t = simples(frase);
+  const vezes = /(?:parcelad[oa]\s+)?(?:em\s+)?\b(\d{1,3})\s*(?:x\b|vezes\b|parcelas?\b)(\s+de\b)?/i;
+  const v = frase.match(vezes), parcelas = v && Number(v[1]) >= 2 && Number(v[1]) <= 360 ? Number(v[1]) : 0;
+  const mensal = /\btodos? (os )?mes(es)?\b|\bmensal\b/.test(t);
+  const umaVez = /\b(so (n?es[st]e mes|uma vez))\b/.test(t);
+  let achou = null;
+  if (/\b(recebi|recebo|salario|entrou|entrada|ganhei|vendi|renda)\b/.test(t)) achou = "entrada";
+  else if (parcelas) achou = "conta";
+  else if (/^\s*(gastei|paguei|comprei|gasto)\b/.test(t)) achou = "gasto";
+  else if (mensal || /\b(conta|boleto|vence|vencimento|parcela)\b/.test(t)) achou = "conta";
+  let limpa = frase;
+  if (parcelas) limpa = limpa.replace(vezes," ");
+  limpa = limpa.replace(/todos?( os)? m[eê]s(es)?|mensal|s[oó] (n?es[st]e m[eê]s|uma vez)/gi," ");
+  const r = entende(limpa), final = achou || tipoBase;
+  if (final !== "gasto") {
+    const fora = /^(adicionar|adiciona|nova|novo|conta|boleto|vence|vencimento|entrada|recebi|recebo|ganhei|entrou|vendi|comprei|paguei|gastei|dia)$/;
+    const liga = /^(no|na|em|de|do|da|com|o|a|um|uma|e|que)$/;
+    const p = r.nome.split(" ").filter(x => x && !fora.test(simples(x)));
+    while (p.length && liga.test(simples(p[0]))) p.shift();
+    while (p.length && liga.test(simples(p[p.length-1]))) p.pop();
+    const n = p.join(" "); r.nome = n ? n[0].toUpperCase()+n.slice(1) : "";
+  }
+  r.tipo = final; r.parcelas = final === "gasto" ? 0 : parcelas;
+  /* "2000 em 10 vezes" é o total, "10 vezes de 200" já é a parcela */
+  r.dividido = !!(r.parcelas && !v[2] && r.valor);
+  if (r.dividido) r.valor = Math.round(r.valor / r.parcelas);
+  const salario = /\b(salario|recebo)\b/.test(t);
+  r.repete = r.parcelas ? "parcelas" : umaVez ? "uma" : mensal || final === "conta" || salario ? "sempre" : "uma";
+  return r;
+}
+let dividiu = 0;
 function preenche(){
-  const r = entende($("#fFrase").value);
+  const r = interpreta($("#fFrase").value);
+  tipo = r.tipo;
   $("#fValor").value = r.valor ? (r.valor/100).toFixed(2).replace(".",",") : "";
   $("#fCat").value = r.categoria; $("#fNome").value = r.nome.slice(0,60);
   /* ontem no dia 1 fica no dia 1, pra não trocar de mês sozinho */
   $("#fDia").value = r.dia || (r.atras && mes===mesHoje ? Math.max(1, diaHoje-r.atras) : diaInicial());
-  $("#erro").hidden = true;
+  $("#fRep").value = r.repete; $("#fParc").value = r.parcelas || "";
+  dividiu = r.dividido ? r.parcelas : 0;
+  $("#erro").hidden = true; ajusta();
 }
 $("#fFrase").addEventListener("input", preenche);
 const Fala = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -492,11 +537,13 @@ $("#mic").onclick = () => {
   let falhou = false;
   r.onresult = e => { $("#fFrase").value = [...e.results].map(x => x[0].transcript).join(" "); preenche(); };
   r.onerror = e => { falhou = true; e.error === "no-speech" ? recado("Não ouvi nada. Toque no microfone e fale de novo.") : e.error === "aborted" ? recado("") : semVoz(); };
-  r.onend = () => { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); if (!falhou) recado($("#fValor").value ? "Confira e toque em Salvar." : "Não peguei o valor. Fale de novo ou digite."); };
+  r.onend = () => { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); if (!falhou) recado($("#fValor").value ? (dividiu ? "Dividi o total em "+dividiu+" parcelas. Confira e toque em Salvar." : "Confira e toque em Salvar.") : "Não peguei o valor. Fale de novo ou digite."); };
   $("#mic").setAttribute("aria-pressed","true"); recado("Ouvindo");
   try { r.start(); } catch { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); semVoz(); }
 };
 $("#janela").addEventListener("close", () => { if (ouvinte) ouvinte.abort(); });
+
+$("#falar").onclick = () => { if (!pronto) return; abre(null); $("#mic").click(); };
 
 /* cópia de segurança */
 let copiaLida = null;
