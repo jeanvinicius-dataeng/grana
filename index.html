@@ -112,6 +112,12 @@ input,select{width:100%;background:var(--fundo);border:2px solid transparent;bor
 .apagar{color:var(--atraso);font-weight:700;min-height:44px}
 .aviso{background:var(--marca);color:#171a3d;border-radius:14px;padding:11px 14px;margin-bottom:12px;font-weight:500}
 .copia{margin-top:22px}
+.voz{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+#mic{width:56px;height:56px;border-radius:50%;background:var(--marca);color:#171a3d;display:grid;place-items:center}
+#mic svg{width:28px;height:28px}
+#mic[aria-pressed="true"]{background:#d92d4b;color:#fff;animation:pulsa 1s ease-in-out infinite alternate}
+@keyframes pulsa{to{transform:scale(1.12)}}
+.ouvindo{font-size:14px;font-weight:700}
 .oculto .din{filter:blur(9px);user-select:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -159,6 +165,11 @@ input,select{width:100%;background:var(--fundo);border:2px solid transparent;bor
     <button type="button" data-tipo="conta">Conta</button>
     <button type="button" data-tipo="entrada">Entrada</button>
   </div>
+  <div id="cVoz" class="voz">
+    <label>Fale ou escreva o gasto<input id="fFrase" autocomplete="off" enterkeyhint="done" placeholder="45 no mercado"></label>
+    <button type="button" id="mic" aria-label="Falar o gasto" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5"/></svg></button>
+  </div>
+  <p id="ouvindo" class="ouvindo" role="status" hidden></p>
   <label>Valor em reais<input id="fValor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
   <label><span id="lNome">Nome</span><input id="fNome" maxlength="60" autocomplete="off"></label>
   <label id="cCat">Categoria<select id="fCat"></select></label>
@@ -324,6 +335,7 @@ CATS.forEach(c => $("#fCat").append(h("option",{value:c},c)));
 function ajusta(){
   document.querySelectorAll("#tipos button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tipo===tipo)));
   const g = tipo==="gasto";
+  $("#cVoz").hidden = !g || !!editando; if (!g) $("#ouvindo").hidden = true;
   $("#cCat").hidden = !g; $("#cRep").hidden = g;
   $("#cParc").hidden = g || $("#fRep").value !== "parcelas";
   $("#lNome").textContent = g ? "O que foi (pode deixar vazio)" : "Nome";
@@ -350,6 +362,7 @@ function abre(id, tipoNovo){
   ajusta();
   if (e && e.repete==="parcelas") $("#cParc").firstChild.textContent = "Total de parcelas";
   else $("#cParc").firstChild.textContent = "Quantas parcelas faltam, contando este mês";
+  $("#ouvindo").hidden = true;
   $("#janela").showModal();
 }
 function leValor(t){
@@ -413,6 +426,77 @@ function esconde(v){
 $("#olho").onclick = () => { const v = !document.body.classList.contains("oculto"); esconde(v); try { localStorage.setItem("grana-oculto", v?"1":""); } catch {} };
 try { esconde(!!localStorage.getItem("grana-oculto")); } catch {}
 usaLocal();
+
+/* gasto por voz ou frase */
+const PALAVRAS = [
+  ["Mercado","mercado|supermercado|feira|acougue|padaria|hortifruti|pao"],
+  ["Comida fora","lanche|almoco|janta|jantar|pizza|restaurante|ifood|marmita|cafe|hamburguer|sorvete|acai"],
+  ["Transporte","gasolina|combustivel|alcool|etanol|uber|99|onibus|passagem|estacionamento|pedagio|oficina|carro|moto"],
+  ["Casa","aluguel|luz|agua|gas|internet|condominio|moveis|limpeza"],
+  ["Filhos","escola|filh[oa]s?|crianca[s]?|brinquedo|fralda|creche|jiu"],
+  ["Saúde","farmacia|remedio|medico|dentista|consulta|exame|academia"],
+  ["Lazer","cinema|passeio|cerveja|bar|viagem|jogo|festa"],
+  ["Compras","roupa|tenis|sapato|presente|loja|shopping|celular"]];
+const NUMEROS = {um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100};
+const simples = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function entende(frase){
+  let t = " "+simples(frase).replace(/r\$\s*/g," ")+" ";
+  let atras = /\banteontem\b/.test(t) ? 2 : /\bontem\b/.test(t) ? 1 : 0, dia = null;
+  t = t.replace(/\bdia (\d{1,2})\b/, (_,d) => { dia = Number(d); return " "; });
+  /* número por extenso só vale quando vem antes de "reais" ou quando não há algarismo */
+  const nomes = Object.keys(NUMEROS).join("|");
+  const extenso = new RegExp("\\b(?:"+nomes+")(?: e (?:"+nomes+"))*(?= (?:reais|real|conto))","g");
+  const soma_ = x => String(x.split(" e ").reduce((n,p) => n+NUMEROS[p],0));
+  t = t.replace(extenso, soma_);
+  if (!/\d/.test(t)) t = t.replace(new RegExp("\\b(?!um\\b|uma\\b)(?:"+nomes+")(?: e (?:"+nomes+"))*\\b"), soma_);
+  const re = /(\d{1,3}(?:\.\d{3})+|\d+)(?:[,.](\d{1,2}))?(\s*(?:reais|real|contos?|centavos))?(?:\s+e\s+(\d{1,2})\b(?:\s*centavos)?)?/g;
+  const achados = [...t.matchAll(re)];
+  /* prefere o número seguido de "reais", depois o que não é a corrida "99" */
+  const m = achados.find(x => x[3]) || achados.find(x => x[0].trim() !== "99") || achados[0];
+  let valor = 0;
+  if (m) {
+    const inteiro = Number(m[1].replace(/\./g,""));
+    valor = (m[3]||"").includes("centavos") ? inteiro : inteiro*100 + (m[2] ? Number(m[2].padEnd(2,"0")) : m[4] ? Number(m[4]) : 0);
+    t = t.slice(0,m.index)+" "+t.slice(m.index+m[0].length);
+  }
+  const cat = PALAVRAS.find(([,p]) => new RegExp("\\b(?:"+p+")\\b").test(t));
+  /* o nome usa as palavras originais pra manter os acentos */
+  const sobras = new Set(t.split(/[^a-z0-9]+/));
+  let palavras = frase.split(/[\s,;!?]+/).map(p => p.replace(/\.$/,"")).filter(p => p && sobras.has(simples(p)));
+  const enche = /^(gastei|paguei|comprei|foi|deu|reais|real|conto|contos|hoje|ontem|anteontem|centavos)$/;
+  const liga = /^(no|na|nos|nas|em|de|do|da|com|o|a|um|uma|e|pro|pra|para)$/;
+  palavras = palavras.filter(p => !enche.test(simples(p)));
+  while (palavras.length && liga.test(simples(palavras[0]))) palavras.shift();
+  while (palavras.length && liga.test(simples(palavras[palavras.length-1]))) palavras.pop();
+  const nome = palavras.join(" ");
+  return {valor, categoria: cat ? cat[0] : "Outros", nome: nome ? nome[0].toUpperCase()+nome.slice(1) : "", dia, atras};
+}
+const diaInicial = () => mes===mesHoje ? diaHoje : 1;
+function preenche(){
+  const r = entende($("#fFrase").value);
+  $("#fValor").value = r.valor ? (r.valor/100).toFixed(2).replace(".",",") : "";
+  $("#fCat").value = r.categoria; $("#fNome").value = r.nome.slice(0,60);
+  /* ontem no dia 1 fica no dia 1, pra não trocar de mês sozinho */
+  $("#fDia").value = r.dia || (r.atras && mes===mesHoje ? Math.max(1, diaHoje-r.atras) : diaInicial());
+  $("#erro").hidden = true;
+}
+$("#fFrase").addEventListener("input", preenche);
+const Fala = window.SpeechRecognition || window.webkitSpeechRecognition;
+let ouvinte = null;
+const recado = t => { $("#ouvindo").textContent = t; $("#ouvindo").hidden = !t; };
+$("#mic").onclick = () => {
+  if (ouvinte) return ouvinte.stop();
+  const semVoz = () => { $("#fFrase").focus(); recado("Use o microfone do teclado do celular nesse campo."); };
+  if (!Fala) return semVoz();
+  const r = new Fala(); ouvinte = r; r.lang = "pt-BR"; r.interimResults = true;
+  let falhou = false;
+  r.onresult = e => { $("#fFrase").value = [...e.results].map(x => x[0].transcript).join(" "); preenche(); };
+  r.onerror = e => { falhou = true; e.error === "no-speech" ? recado("Não ouvi nada. Toque no microfone e fale de novo.") : e.error === "aborted" ? recado("") : semVoz(); };
+  r.onend = () => { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); if (!falhou) recado($("#fValor").value ? "Confira e toque em Salvar." : "Não peguei o valor. Fale de novo ou digite."); };
+  $("#mic").setAttribute("aria-pressed","true"); recado("Ouvindo");
+  try { r.start(); } catch { ouvinte = null; $("#mic").setAttribute("aria-pressed","false"); semVoz(); }
+};
+$("#janela").addEventListener("close", () => { if (ouvinte) ouvinte.abort(); });
 
 /* cópia de segurança */
 let copiaLida = null;
