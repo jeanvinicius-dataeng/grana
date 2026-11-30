@@ -483,28 +483,30 @@ let tipoBase = "gasto";
 function interpreta(frase){
   const nomes = Object.keys(NUMEROS).join("|");
   frase = frase.replace(new RegExp("\\b("+nomes+")(?= (?:vezes|parcelas))","gi"), x => NUMEROS[simples(x)]);
+  /* "dia quinze" vira "dia 15" */
+  frase = frase.replace(new RegExp("\\bdia ((?:"+nomes+"|três)(?: e (?:"+nomes+"|três))*)(?![a-zà-ú])","gi"),
+    (_,x) => "dia "+simples(x).split(" e ").reduce((soma,w) => soma+NUMEROS[w],0));
   const t = simples(frase);
   const vezes = /(?:parcelad[oa]\s+)?(?:em\s+)?\b(\d{1,3})\s*(?:x\b|vezes\b|parcelas?\b)(\s+de\b)?/i;
   const v = frase.match(vezes), parcelas = v && Number(v[1]) >= 2 && Number(v[1]) <= 360 ? Number(v[1]) : 0;
-  const mensal = /\btodos? (os )?mes(es)?\b|\bmensal\b/.test(t);
+  const mensal = /\btodos? (os )?mes(es)?\b|\btodo dia\b|\bmensal\b/.test(t);
   const umaVez = /\b(so (n?es[st]e mes|uma vez))\b/.test(t);
   let achou = null;
   if (/\b(recebi|recebo|salario|entrou|entrada|ganhei|vendi|renda)\b/.test(t)) achou = "entrada";
   else if (parcelas) achou = "conta";
-  else if (/^\s*(gastei|paguei|comprei|gasto)\b/.test(t)) achou = "gasto";
+  else if (/^\s*(gastei|paguei|comprei)\b|\bgasto\b/.test(t)) achou = "gasto";
   else if (mensal || /\b(conta|boleto|vence|vencimento|parcela)\b/.test(t)) achou = "conta";
   let limpa = frase;
   if (parcelas) limpa = limpa.replace(vezes," ");
   limpa = limpa.replace(/todos?( os)? m[eê]s(es)?|mensal|s[oó] (n?es[st]e m[eê]s|uma vez)/gi," ");
   const r = entende(limpa), final = achou || tipoBase;
-  if (final !== "gasto") {
-    const fora = /^(adicionar|adiciona|nova|novo|conta|boleto|vence|vencimento|entrada|recebi|recebo|ganhei|entrou|vendi|comprei|paguei|gastei|dia)$/;
-    const liga = /^(no|na|em|de|do|da|com|o|a|um|uma|e|que)$/;
-    const p = r.nome.split(" ").filter(x => x && !fora.test(simples(x)));
-    while (p.length && liga.test(simples(p[0]))) p.shift();
-    while (p.length && liga.test(simples(p[p.length-1]))) p.pop();
-    const n = p.join(" "); r.nome = n ? n[0].toUpperCase()+n.slice(1) : "";
-  }
+  /* tira as palavras de comando e deixa só o nome */
+  const fora = /^(salva|salvar|salve|adiciona|adicionar|adicione|cadastra|cadastrar|cadastre|anota|anotar|anote|coloca|colocar|coloque|registra|registrar|registre|lanca|lancar|lance|bota|botar|ai|meu|minha|nova|novo|gasto|conta|boleto|vence|vencendo|vencer|vencimento|entrada|recebi|recebo|ganhei|entrou|vendi|comprei|paguei|gastei|todo|toda|todos|dia|que|cai|caindo|valor|favor|por)$/;
+  const liga = /^(no|na|em|de|do|da|com|o|a|um|uma|e|pra|para)$/;
+  const p = r.nome.split(" ").filter(x => x && !fora.test(simples(x)));
+  while (p.length && liga.test(simples(p[0]))) p.shift();
+  while (p.length && liga.test(simples(p[p.length-1]))) p.pop();
+  const n = p.join(" "); r.nome = n ? n[0].toUpperCase()+n.slice(1) : "";
   r.tipo = final; r.parcelas = final === "gasto" ? 0 : parcelas;
   /* "2000 em 10 vezes" é o total, "10 vezes de 200" já é a parcela */
   r.dividido = !!(r.parcelas && !v[2] && r.valor);
